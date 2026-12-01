@@ -248,7 +248,10 @@ function renderStudents(){
       <td>${s['المرحلة']||'—'}</td>
       <td>${s['رقم هاتف ولي الأمر']||'—'}</td>
       <td>${subjectsList}</td>
-      <td><button class="btn sm gold" onclick="openEnroll('${s['كود الطالب']}','${s['اسم الطالب']}')">+ مادة</button></td>
+      <td style="white-space:nowrap;">
+        <button class="btn sm gold" onclick="openEnroll('${s['كود الطالب']}','${s['اسم الطالب']}')">+ مادة</button>
+        <button class="btn sm" style="background:var(--critical);color:#fff;" onclick="deleteStudent('${s['كود الطالب']}','${s['اسم الطالب']}')">حذف</button>
+      </td>
     </tr>`;
   }).join('');
 
@@ -322,6 +325,12 @@ function renderStudents(){
     document.getElementById('enrollBox').classList.add('hidden');
     refreshData();
   });
+}
+async function deleteStudent(studentId, studentName){
+  const sure = confirm(`متأكد إنك عايز تمسح الطالب "${studentName}"؟\nهيتمسح معاه: اشتراكاته، حضوره، تقييماته، ومستحقاته. الإجراء ده مش قابل للتراجع.`);
+  if(!sure) return;
+  await apiPost({ action:'deleteStudent', code: STATE.code, studentId, studentName });
+  refreshData();
 }
 function openEnroll(studentId, studentName){
   document.getElementById('enrollBox').classList.remove('hidden');
@@ -427,6 +436,30 @@ function renderEvaluations(){
       </table>
       </div>
     </div>
+    <div class="card">
+      <h3>تذكير أولياء الأمور (واتساب)</h3>
+      <p class="muted" style="margin-top:-6px;">بيجمع آخر تقييم للطالب في كل مادة + المستحقات غير المدفوعة، ويفتحلك رسالة واتساب جاهزة لإرسالها لرقم ولي الأمر.</p>
+      <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>الطالب</th><th>هاتف ولي الأمر</th><th>آخر تقييم</th><th>مستحق غير مدفوع</th><th></th></tr></thead>
+        <tbody>${d.students.map(s=>{
+          const sid = s['كود الطالب'];
+          const phone = s['رقم هاتف ولي الأمر'];
+          const myEvals = d.evaluations.filter(e=>e['كود الطالب']===sid);
+          const evalSummary = myEvals.map(e=>`${e['المادة']}: ${e['التقييم الإجمالي للشهر']||e['تقييم الأسبوع 4']||e['تقييم الأسبوع 3']||e['تقييم الأسبوع 2']||e['تقييم الأسبوع 1']||'—'}`).join('، ') || '—';
+          const unpaid = d.dues.filter(x=>x['كود الطالب']===sid && x['الحالة']==='غير مدفوع');
+          const unpaidAmount = unpaid.reduce((sum,x)=>sum+Number(x['المبلغ (ج.م)']||0),0);
+          return `<tr>
+            <td>${s['اسم الطالب']}</td>
+            <td>${phone || '—'}</td>
+            <td>${evalSummary}</td>
+            <td>${unpaidAmount ? unpaidAmount.toLocaleString()+' ج.م' : '—'}</td>
+            <td>${phone ? `<button class="btn sm gold" onclick="sendReminder('${sid}')">إرسال واتساب</button>` : '<span class="muted" style="font-size:11px;">لا يوجد رقم</span>'}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="5" class="muted">لا يوجد طلاب بعد</td></tr>'}</tbody>
+      </table>
+      </div>
+    </div>
   `;
   function refreshSubjects(){
     const sid = document.getElementById('ev_student').value;
@@ -511,6 +544,40 @@ function renderDues(){
     });
     refreshData();
   });
+}
+function toWhatsAppPhone(raw){
+  let p = String(raw || '').replace(/[^\d]/g,'');
+  if(!p) return '';
+  if(p.startsWith('0')) p = '20' + p.slice(1);
+  else if(!p.startsWith('20')) p = '20' + p;
+  return p;
+}
+function sendReminder(studentId){
+  const d = STATE.data;
+  const s = d.students.find(x=>x['كود الطالب']===studentId);
+  if(!s) return;
+  const phone = toWhatsAppPhone(s['رقم هاتف ولي الأمر']);
+  if(!phone){ alert('مفيش رقم هاتف مسجل لولي الأمر'); return; }
+
+  const myEvals = d.evaluations.filter(e=>e['كود الطالب']===studentId);
+  const evalLines = myEvals.map(e=>{
+    const latest = e['التقييم الإجمالي للشهر']||e['تقييم الأسبوع 4']||e['تقييم الأسبوع 3']||e['تقييم الأسبوع 2']||e['تقييم الأسبوع 1']||'—';
+    return `- ${e['المادة']}: ${latest}`;
+  }).join('\n');
+
+  const unpaid = d.dues.filter(x=>x['كود الطالب']===studentId && x['الحالة']==='غير مدفوع');
+  const unpaidAmount = unpaid.reduce((sum,x)=>sum+Number(x['المبلغ (ج.م)']||0),0);
+  const unpaidLines = unpaid.map(x=>`- ${x['الوصف/الشهر']}: ${x['المبلغ (ج.م)']} ج.م`).join('\n');
+
+  let msg = `تحية طيبة لولي أمر الطالب/ة ${s['اسم الطالب']} 🌟\nمن مركز ${d.center.name}\n\n`;
+  if(evalLines) msg += `📊 تقييم الطالب:\n${evalLines}\n\n`;
+  if(unpaidAmount > 0){
+    msg += `💳 يوجد مستحقات غير مدفوعة بإجمالي ${unpaidAmount.toLocaleString()} ج.م:\n${unpaidLines}\n\nبرجاء سرعة السداد.\n\n`;
+  }
+  msg += `شكرًا لحسن تعاونكم 🌹`;
+
+  const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
 }
 async function markPaid(dueId){
   await apiPost({ action:'markDuePaid', code: STATE.code, dueId });
