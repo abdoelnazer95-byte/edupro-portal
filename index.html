@@ -78,27 +78,27 @@
 
   /* ===== Per-center brand: عمر افندي (CTR_002). Applies only when the center matches; other centers keep the default theme. ===== */
   :root.brand-omar{
-    --bg:#F5F1E8; --surface:#FFFFFF; --surface-2:#FAF7F0; --border:#DDD5C3;
-    --fg:#1B2433; --muted:#5F6B7A;
-    --accent:#1B365D; --accent-strong:#122848; --accent-ink:#FFFFFF; --accent-soft:#E3EAF4;
-    --gold:#C0392B; --gold-ink:#FFFFFF; --gold-soft:#F9E3DF;
-    --shadow: 0 8px 24px -12px rgba(27,54,93,.28);
+    --bg:#F7F4EC; --surface:#FFFFFF; --surface-2:#FBF8F1; --border:#E5DDC9;
+    --fg:#141414; --muted:#6B6455;
+    --accent:#111111; --accent-strong:#000000; --accent-ink:#FFFFFF; --accent-soft:#EFE9DA;
+    --gold:#C9A227; --gold-ink:#171204; --gold-soft:#F6ECD0;
+    --shadow: 0 8px 24px -12px rgba(0,0,0,.30);
   }
   @media (prefers-color-scheme: dark){
     :root.brand-omar:not([data-theme="light"]){
-      --bg:#0F1A2B; --surface:#16243A; --surface-2:#1B2C45; --border:#2A3E5E;
-      --fg:#EAF0F8; --muted:#9DB0C8;
-      --accent:#7FA6E0; --accent-strong:#A8C4EE; --accent-ink:#0B1626; --accent-soft:#1F3453;
-      --gold:#E5645A; --gold-ink:#1A0705; --gold-soft:#3B1F1F;
+      --bg:#0B0B0C; --surface:#151517; --surface-2:#1B1B1E; --border:#2C2C30;
+      --fg:#F4EFE2; --muted:#A99F87;
+      --accent:#D9B45E; --accent-strong:#EFCD82; --accent-ink:#12100A; --accent-soft:#2A2418;
+      --gold:#D9B45E; --gold-ink:#12100A; --gold-soft:#2A2418;
     }
   }
   :root.brand-omar[data-theme="dark"]{
-    --bg:#0F1A2B; --surface:#16243A; --surface-2:#1B2C45; --border:#2A3E5E;
-    --fg:#EAF0F8; --muted:#9DB0C8;
-    --accent:#7FA6E0; --accent-strong:#A8C4EE; --accent-ink:#0B1626; --accent-soft:#1F3453;
-    --gold:#E5645A; --gold-ink:#1A0705; --gold-soft:#3B1F1F;
+    --bg:#0B0B0C; --surface:#151517; --surface-2:#1B1B1E; --border:#2C2C30;
+    --fg:#F4EFE2; --muted:#A99F87;
+    --accent:#D9B45E; --accent-strong:#EFCD82; --accent-ink:#12100A; --accent-soft:#2A2418;
+    --gold:#D9B45E; --gold-ink:#12100A; --gold-soft:#2A2418;
   }
-  .brand-omar header.top{background:#1B365D;color:#fff;padding:8px 16px;border-bottom:4px solid #C0392B;}
+  .brand-omar header.top{background:#0B0B0C;color:#fff;padding:10px 16px;border-bottom:3px solid #C9A227;box-shadow:0 6px 18px -10px rgba(0,0,0,.8);}
   .brand-omar .brand-logo{display:block;height:70px;width:auto;}
   .brand-omar header.top h1{font-size:0;line-height:0;}
   @media(max-width:560px){ .card{overflow-x:auto;-webkit-overflow-scrolling:touch;} .card table{min-width:540px;} }
@@ -106,6 +106,31 @@
   :root.brand-omar body, :root.brand-omar h1, :root.brand-omar h2, :root.brand-omar h3, :root.brand-omar .font-display, :root.brand-omar .stat .num,
   :root.brand-omar button, :root.brand-omar input, :root.brand-omar select, :root.brand-omar textarea, :root.brand-omar table, :root.brand-omar label{font-family:'Cairo','Tajawal',sans-serif !important;}
   :root.brand-omar h2, :root.brand-omar h3{font-weight:800;}
+  /* لمسة 3D: عنوان بارز بحرف أسود وحافة ذهبية */
+  :root.brand-omar h2, :root.brand-omar h3, :root.brand-omar .font-display{
+    color:#141414;
+    text-shadow:0 1px 0 #EAD08A, 0 2px 0 #C9A227, 0 3px 0 #8A6A18, 0 5px 9px rgba(0,0,0,.22);
+  }
+  :root.brand-omar .stat .num{
+    background:linear-gradient(180deg,#F1DCA4 0%,#D9B45E 45%,#A8822A 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 2px 1px rgba(0,0,0,.35));
+  }
+  :root.brand-omar .brand-logo{filter:drop-shadow(0 3px 2px rgba(0,0,0,.6)) drop-shadow(0 6px 14px rgba(201,162,39,.18));}
+  :root.brand-omar nav.tabs button.active{
+    background:#0B0B0C;color:#F6E3A8;border-color:#0B0B0C;
+    text-shadow:0 1px 0 rgba(0,0,0,.9), 0 0 10px rgba(201,162,39,.35);
+  }
+  @media (prefers-color-scheme: dark){
+    :root.brand-omar:not([data-theme="light"]) h2, :root.brand-omar:not([data-theme="light"]) h3,
+    :root.brand-omar:not([data-theme="light"]) .font-display{
+      color:#F6EFDE; text-shadow:0 1px 0 #8A6A18, 0 2px 0 #C9A227, 0 6px 14px rgba(0,0,0,.7);
+    }
+  }
+  :root.brand-omar[data-theme="dark"] h2, :root.brand-omar[data-theme="dark"] h3,
+  :root.brand-omar[data-theme="dark"] .font-display{
+    color:#F6EFDE; text-shadow:0 1px 0 #8A6A18, 0 2px 0 #C9A227, 0 6px 14px rgba(0,0,0,.7);
+  }
 </style>
 </head>
 <body>
@@ -149,7 +174,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbybxLL9nYEg2YiY7s8KopTQ
 
 let STATE = { code:'', data:null };
 const BRANDS = {
-  'CTR_002': { cls:'brand-omar', logo: "<svg class=\"brand-logo\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"60 0 280 166\" height=\"52\" role=\"img\" aria-label=\"\u0639\u0645\u0631 \u0627\u0641\u0646\u062f\u064a\">\n\n<g transform=\"translate(196 30) rotate(-5 0 40)\">\n  <path d=\"M-38 62 L-29 10 Q0 1 29 10 L38 62 Q0 71 -38 62Z\" fill=\"#C0392B\"/>\n  <path d=\"M-38 62 L-36 50 Q0 59 36 50 L38 62 Q0 71 -38 62Z\" fill=\"#8E2218\"/>\n  <ellipse cx=\"0\" cy=\"10\" rx=\"29\" ry=\"5.5\" fill=\"#A32A1E\"/>\n  <path d=\"M-33 40 Q0 48 33 40\" fill=\"none\" stroke=\"#E7B94F\" stroke-width=\"2\" opacity=\".9\"/>\n  <path d=\"M0 10 Q30 8 42 30 Q46 42 44 56\" fill=\"none\" stroke=\"#1A1A1A\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>\n  <path d=\"M44 54 L39 76 M44 54 L42 78 M44 54 L44 79 M44 54 L46 78 M44 54 L49 76\" stroke=\"#1A1A1A\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n  <circle cx=\"44\" cy=\"54\" r=\"3.4\" fill=\"#1A1A1A\"/>\n</g>\n<text x=\"200\" y=\"140\" text-anchor=\"middle\" font-family=\"'Aref Ruqaa','Noto Kufi Arabic','Noto Naskh Arabic',serif\" font-weight=\"800\" font-size=\"66\" fill=\"#FFFFFF\">\u0639\u0645\u0631 \u0627\u0641\u0646\u062f\u064a</text>\n<rect x=\"132\" y=\"154\" width=\"136\" height=\"3\" rx=\"1.5\" fill=\"#C0392B\"/>\n\n</svg>", chart:'#1B365D' }
+  'CTR_002': { cls:'brand-omar', logo: "<svg class=\"brand-logo\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"60 0 280 166\" height=\"52\" role=\"img\" aria-label=\"\u0639\u0645\u0631 \u0627\u0641\u0646\u062f\u064a\">\n\n<g transform=\"translate(196 30) rotate(-5 0 40)\">\n  <path d=\"M-38 62 L-29 10 Q0 1 29 10 L38 62 Q0 71 -38 62Z\" fill=\"#C9A227\"/>\n  <path d=\"M-38 62 L-36 50 Q0 59 36 50 L38 62 Q0 71 -38 62Z\" fill=\"#8A6A18\"/>\n  <ellipse cx=\"0\" cy=\"10\" rx=\"29\" ry=\"5.5\" fill=\"#A98420\"/>\n  <path d=\"M-33 40 Q0 48 33 40\" fill=\"none\" stroke=\"#F0DFA8\" stroke-width=\"2\" opacity=\".9\"/>\n  <path d=\"M0 10 Q30 8 42 30 Q46 42 44 56\" fill=\"none\" stroke=\"#F5E9C8\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>\n  <path d=\"M44 54 L39 76 M44 54 L42 78 M44 54 L44 79 M44 54 L46 78 M44 54 L49 76\" stroke=\"#F5E9C8\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n  <circle cx=\"44\" cy=\"54\" r=\"3.4\" fill=\"#F5E9C8\"/>\n</g>\n<defs><linearGradient id=\"omarGold\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F8E9BC\"/><stop offset=\".45\" stop-color=\"#DFBB6A\"/><stop offset=\"1\" stop-color=\"#A57F26\"/></linearGradient></defs><text x=\"200\" y=\"140\" text-anchor=\"middle\" font-family=\"'Aref Ruqaa','Noto Kufi Arabic','Noto Naskh Arabic',serif\" font-weight=\"800\" font-size=\"66\" fill=\"#5C4712\" transform=\"translate(0 4)\" opacity=\".9\">\u0639\u0645\u0631 \u0627\u0641\u0646\u062f\u064a</text><text x=\"200\" y=\"140\" text-anchor=\"middle\" font-family=\"'Aref Ruqaa','Noto Kufi Arabic','Noto Naskh Arabic',serif\" font-weight=\"800\" font-size=\"66\" fill=\"url(#omarGold)\">\u0639\u0645\u0631 \u0627\u0641\u0646\u062f\u064a</text>\n<rect x=\"132\" y=\"154\" width=\"136\" height=\"3\" rx=\"1.5\" fill=\"#C9A227\"/>\n\n</svg>", chart:'#111111' }
 };
 function applyBrand(){
   const code = (STATE.code||'').toUpperCase();
@@ -444,6 +469,11 @@ function renderAttendance(){
 }
 
 // ============== التقييمات ==============
+function gradeText(v){
+  if(v === '' || v === null || v === undefined) return '—';
+  const n = Number(v);
+  return Number.isFinite(n) ? String(n) : String(v);
+}
 function renderEvaluations(){
   const d = STATE.data;
   const studentOptions = d.students.map(s=>`<option value="${s['كود الطالب']}" data-name="${s['اسم الطالب']}">${s['اسم الطالب']}</option>`).join('');
@@ -460,13 +490,13 @@ function renderEvaluations(){
         <div><label>الأسبوع</label>
           <select id="ev_week"><option value="1">الأسبوع 1</option><option value="2">الأسبوع 2</option><option value="3">الأسبوع 3</option><option value="4">الأسبوع 4</option></select>
         </div>
-        <div><label>التقييم</label>
-          <select id="ev_rating"><option>ممتاز</option><option>جيد</option><option>متوسط</option><option>ضعيف</option></select>
+        <div><label>الدرجة</label>
+          <input id="ev_rating" type="number" step="any" inputmode="decimal" placeholder="اكتب الدرجة">
         </div>
       </div>
       <div class="row">
         <div><label>التقييم الإجمالي للشهر (اختياري)</label>
-          <select id="ev_overall"><option value="">— بدون —</option><option>ممتاز</option><option>جيد</option><option>متوسط</option><option>ضعيف</option></select>
+          <input id="ev_overall" type="number" step="any" inputmode="decimal" placeholder="اكتب الدرجة">
         </div>
       </div>
       <button class="btn" id="ev_submit">حفظ التقييم</button>
@@ -478,9 +508,9 @@ function renderEvaluations(){
         <thead><tr><th>الطالب</th><th>المادة</th><th>الشهر</th><th>أسبوع 1</th><th>أسبوع 2</th><th>أسبوع 3</th><th>أسبوع 4</th><th>الإجمالي</th></tr></thead>
         <tbody>${d.evaluations.map(ev=>`<tr>
           <td>${ev['اسم الطالب']}</td><td>${ev['المادة']}</td><td>${ev['الشهر']}</td>
-          <td>${ev['تقييم الأسبوع 1']||'—'}</td><td>${ev['تقييم الأسبوع 2']||'—'}</td>
-          <td>${ev['تقييم الأسبوع 3']||'—'}</td><td>${ev['تقييم الأسبوع 4']||'—'}</td>
-          <td><b>${ev['التقييم الإجمالي للشهر']||'—'}</b></td>
+          <td>${gradeText(ev['تقييم الأسبوع 1'])}</td><td>${gradeText(ev['تقييم الأسبوع 2'])}</td>
+          <td>${gradeText(ev['تقييم الأسبوع 3'])}</td><td>${gradeText(ev['تقييم الأسبوع 4'])}</td>
+          <td><b>${gradeText(ev['التقييم الإجمالي للشهر'])}</b></td>
         </tr>`).join('') || '<tr><td colspan="8" class="muted">لا يوجد تقييمات بعد</td></tr>'}</tbody>
       </table>
       </div>
@@ -495,7 +525,7 @@ function renderEvaluations(){
           const sid = s['كود الطالب'];
           const phone = s['رقم هاتف ولي الأمر'];
           const myEvals = d.evaluations.filter(e=>e['كود الطالب']===sid);
-          const evalSummary = myEvals.map(e=>`${e['المادة']}: ${e['التقييم الإجمالي للشهر']||e['تقييم الأسبوع 4']||e['تقييم الأسبوع 3']||e['تقييم الأسبوع 2']||e['تقييم الأسبوع 1']||'—'}`).join('، ') || '—';
+          const evalSummary = myEvals.map(e=>`${e['المادة']}: ${gradeText(e['التقييم الإجمالي للشهر']||e['تقييم الأسبوع 4']||e['تقييم الأسبوع 3']||e['تقييم الأسبوع 2']||e['تقييم الأسبوع 1'])}`).join('، ') || '—';
           const unpaid = d.dues.filter(x=>x['كود الطالب']===sid && x['الحالة']==='غير مدفوع');
           const unpaidAmount = unpaid.reduce((sum,x)=>sum+Number(x['المبلغ (ج.م)']||0),0);
           return `<tr>
@@ -521,14 +551,25 @@ function renderEvaluations(){
   document.getElementById('ev_submit').addEventListener('click', async ()=>{
     const studentSelect = document.getElementById('ev_student');
     const studentName = studentSelect.selectedOptions[0]?.dataset.name;
+    const ratingEl = document.getElementById('ev_rating');
+    const overallEl = document.getElementById('ev_overall');
+    const ratingRaw = String(ratingEl.value).trim();
+    if(ratingRaw === ''){ alert('اكتب الدرجة الأول'); ratingEl.focus(); return; }
+    const ratingNum = Number(ratingRaw);
+    if(!Number.isFinite(ratingNum)){ alert('اكتب الدرجة كرقم'); ratingEl.focus(); return; }
+    const overallRaw = String(overallEl.value).trim();
+    if(overallRaw !== ''){
+      const on = Number(overallRaw);
+      if(!Number.isFinite(on)){ alert('اكتب التقييم الإجمالي كرقم'); overallEl.focus(); return; }
+    }
     await apiPost({
       action:'recordEvaluation', code: STATE.code,
       studentId: studentSelect.value, studentName,
       subject: document.getElementById('ev_subject').value,
       month: document.getElementById('ev_month').value,
       week: document.getElementById('ev_week').value,
-      rating: document.getElementById('ev_rating').value,
-      overallRating: document.getElementById('ev_overall').value
+      rating: ratingNum,
+      overallRating: overallRaw === '' ? '' : Number(overallRaw)
     });
     refreshData();
   });
@@ -610,8 +651,8 @@ function sendReminder(studentId){
 
   const myEvals = d.evaluations.filter(e=>e['كود الطالب']===studentId);
   const evalLines = myEvals.map(e=>{
-    const latest = e['التقييم الإجمالي للشهر']||e['تقييم الأسبوع 4']||e['تقييم الأسبوع 3']||e['تقييم الأسبوع 2']||e['تقييم الأسبوع 1']||'—';
-    return `- ${e['المادة']}: ${latest}`;
+    const latest = e['التقييم الإجمالي للشهر']||e['تقييم الأسبوع 4']||e['تقييم الأسبوع 3']||e['تقييم الأسبوع 2']||e['تقييم الأسبوع 1'];
+    return `- ${e['المادة']}: ${gradeText(latest)}`;
   }).join('\n');
 
   const unpaid = d.dues.filter(x=>x['كود الطالب']===studentId && x['الحالة']==='غير مدفوع');
