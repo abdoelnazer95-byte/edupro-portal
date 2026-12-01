@@ -257,6 +257,137 @@ function renderAll(){
   renderSettings();
 }
 
+
+// ============== إضافة طلاب بالجملة ==============
+const BULK = { rows: [] };
+function bkDigits(s){ return String(s==null?'':s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }
+function bkAr(s){ return String(s||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim().toLowerCase(); }
+function bkPhone(raw){
+  let d = bkDigits(raw).replace(/[^\d]/g,'');
+  if(!d) return { value:'', valid:true, empty:true };
+  if(d.indexOf('0020')===0) d = d.slice(4);
+  else if(d.indexOf('20')===0 && d.length===12) d = d.slice(2);
+  if(d.length===10 && d[0]==='1') d = '0'+d;
+  return { value:d, valid:/^01[0125]\d{8}$/.test(d), empty:false };
+}
+function bkEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function bkParse(text){
+  const d = STATE.data;
+  const stages = d.stages.map(s=>s['اسم المرحلة']), subjects = d.subjects.map(s=>s['اسم المادة']);
+  const defStage = (document.getElementById('bulkDefStage')||{}).value || '';
+  const out = [];
+  String(text||'').split(/\r?\n/).forEach(line=>{
+    line = line.trim(); if(!line) return;
+    const dl = bkDigits(line);
+    const m = dl.match(/\+?\d[\d\s\-]{3,}\d/);
+    let phoneRaw = '', rest = line;
+    if(m){ phoneRaw = m[0]; rest = dl.replace(m[0],'|'); }
+    else if(/اسم|name/i.test(line)) return;                    // سطر عناوين
+    const parts = rest.split(/\t|,|،|;|\||\s[-–—]\s/).map(x=>x.trim()).filter(Boolean);
+    if(!parts.length) return;
+    if(m && /اسم/.test(parts.join(' ')) && /هاتف|تليفون|موبايل|phone/i.test(line) && !/\d{8}/.test(dl.replace(m[0],''))) return;
+    let name = '', stage = '', subject = '', extra = [];
+    parts.forEach(p=>{
+      const sg = stages.find(x=>bkAr(x)===bkAr(p)); const sb = subjects.find(x=>bkAr(x)===bkAr(p));
+      if(sg && !stage) stage = sg; else if(sb && !subject) subject = sb;
+      else if(!name) name = p; else extra.push(p);
+    });
+    if(extra.length){ const e = extra.join(' '); if(!stage) stage = e; else name = name+' '+e; }
+    out.push({ name, phone: phoneRaw, stage: stage||defStage, subject, skip:false });
+  });
+  return out;
+}
+function bkValidate(rows){
+  const d = STATE.data;
+  const stages = d.stages.map(s=>bkAr(s['اسم المرحلة'])), subjects = d.subjects.map(s=>bkAr(s['اسم المادة']));
+  const seen = {}, inPaste = {};
+  d.students.forEach(s=>{ seen[bkAr(s['اسم الطالب'])+'|'+bkPhone(s['رقم هاتف ولي الأمر']).value] = 1; });
+  rows.forEach(r=>{
+    const p = bkPhone(r.phone); r.norm = p.value; r.state='ok'; r.msg='';
+    if(r.skip){ r.state='skip'; r.msg='متجاهل'; return; }
+    if(!bkAr(r.name)){ r.state='err'; r.msg='الاسم ناقص'; return; }
+    if(!p.valid){ r.state='err'; r.msg='رقم غلط (لازم 11 رقم يبدأ بـ 010/011/012/015)'; return; }
+    if(r.stage && stages.indexOf(bkAr(r.stage))<0){ r.state='err'; r.msg='المرحلة مش موجودة'; return; }
+    if(r.subject && subjects.indexOf(bkAr(r.subject))<0){ r.state='err'; r.msg='المادة مش موجودة'; return; }
+    const k = bkAr(r.name)+'|'+p.value;
+    if(seen[k]){ r.state='dup'; r.msg='مسجل قبل كده، هيتخطى'; return; }
+    if(inPaste[k]){ r.state='dup'; r.msg='مكرر في القايمة، هيتخطى'; return; }
+    inPaste[k]=1;
+    if(p.empty){ r.state='warn'; r.msg='من غير رقم ولي أمر'; }
+    else if(bkDigits(r.phone).replace(/\D/g,'')!==p.value){ r.state='warn'; r.msg='الرقم اتظبط: '+p.value; }
+  });
+}
+function bkRender(){
+  const box = document.getElementById('bulkPreview'); if(!box) return;
+  const rows = BULK.rows;
+  if(!rows.length){ box.innerHTML=''; return; }
+  const d = STATE.data;
+  const stOpt = (v)=>'<option value="">—</option>'+(v&&!d.stages.some(s=>s['اسم المرحلة']===v)?`<option selected value="${bkEsc(v)}">${bkEsc(v)} (مش موجودة)</option>`:'')+d.stages.map(s=>`<option ${s['اسم المرحلة']===v?'selected':''}>${bkEsc(s['اسم المرحلة'])}</option>`).join('');
+  const sbOpt = (v)=>'<option value="">—</option>'+d.subjects.map(s=>`<option ${s['اسم المادة']===v?'selected':''}>${bkEsc(s['اسم المادة'])}</option>`).join('');
+  const cnt = { ok:0, warn:0, dup:0, err:0, skip:0 }; rows.forEach(r=>cnt[r.state]++);
+  const go = cnt.ok+cnt.warn;
+  const pill = (s)=>({ok:'<span class="pill">تمام</span>',warn:'<span class="pill warn">تنبيه</span>',dup:'<span class="pill warn">مكرر</span>',err:'<span class="pill bad">غلط</span>',skip:'<span class="pill">متجاهل</span>'}[s]);
+  box.innerHTML = `
+    <div class="muted" style="margin:10px 0;">${rows.length} سطر: <b>${go}</b> جاهز، ${cnt.dup} مكرر، ${cnt.err} فيه غلط${cnt.skip?`، ${cnt.skip} متجاهل`:''}</div>
+    <div style="display:grid;gap:8px;">${rows.map((r,i)=>`
+      <div class="bkRow ${r.state}" style="border:1px solid var(--line,#444);border-radius:10px;padding:8px;${r.state==='err'?'border-color:var(--critical);':''}${r.skip?'opacity:.5;':''}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+          <span>${pill(r.state)} <span class="muted">${r.msg?bkEsc(r.msg):''}</span></span>
+          <button type="button" class="btn sm" data-bk-skip="${i}">${r.skip?'رجّعه':'شيله'}</button>
+        </div>
+        <div class="row cols-2">
+          <input data-bk="${i}" data-f="name" value="${bkEsc(r.name)}" placeholder="الاسم">
+          <input data-bk="${i}" data-f="phone" value="${bkEsc(r.phone)}" placeholder="رقم ولي الأمر" inputmode="tel">
+        </div>
+        <div class="row cols-2" style="margin-top:6px;">
+          <select data-bk="${i}" data-f="stage">${stOpt(r.stage)}</select>
+          <select data-bk="${i}" data-f="subject">${sbOpt(r.subject)}</select>
+        </div>
+      </div>`).join('')}</div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button class="btn" type="button" id="bulkGoBtn" ${go?'':'disabled'}>سجّل ${go} طالب</button>
+      <button class="btn" type="button" id="bulkClearBtn" style="background:transparent;border:1px solid var(--line,#666);color:inherit;">مسح</button>
+    </div>
+    <div id="bulkResult"></div>`;
+}
+function initBulkAdd(){
+  const box = document.getElementById('bulkCard'); if(!box) return;
+  BULK.rows = [];
+  document.getElementById('bulkParseBtn').addEventListener('click', ()=>{
+    BULK.rows = bkParse(document.getElementById('bulkText').value);
+    if(BULK.rows.length>300){ BULK.rows = BULK.rows.slice(0,300); }
+    bkValidate(BULK.rows); bkRender();
+    if(!BULK.rows.length) document.getElementById('bulkPreview').innerHTML='<div class="errorBox">مفيش سطور واضحة. اكتب اسم الطالب ورقم ولي الأمر في كل سطر.</div>';
+  });
+  document.getElementById('bulkPreview').addEventListener('change', (e)=>{
+    const t = e.target; if(t.dataset.bk==null) return;
+    BULK.rows[+t.dataset.bk][t.dataset.f] = t.value; bkValidate(BULK.rows);
+    const y = window.scrollY; bkRender(); window.scrollTo(0,y);
+  });
+  document.getElementById('bulkPreview').addEventListener('click', async (e)=>{
+    const sk = e.target.closest('[data-bk-skip]');
+    if(sk){ const r = BULK.rows[+sk.dataset.bkSkip]; r.skip = !r.skip; bkValidate(BULK.rows); bkRender(); return; }
+    if(e.target.id==='bulkClearBtn'){ BULK.rows=[]; document.getElementById('bulkText').value=''; bkRender(); return; }
+    if(e.target.id==='bulkGoBtn'){
+      const btn = e.target; const send = BULK.rows.filter(r=>r.state==='ok'||r.state==='warn');
+      if(!send.length) return;
+      btn.disabled = true; btn.textContent = 'بيسجل...';
+      let res;
+      try{
+        res = await apiPost({ action:'addStudentsBulk', code: STATE.code,
+          students: send.map(r=>({ studentName:r.name.trim(), parentPhone:r.phone, stage:r.stage, subject:r.subject })) });
+      }catch(err){ res = { status:'error', message:'مفيش اتصال، جرب تاني' }; }
+      if(res.status!=='ok'){ btn.disabled=false; btn.textContent='سجّل '+send.length+' طالب';
+        document.getElementById('bulkResult').innerHTML = `<div class="errorBox">${bkEsc(res.message||'حصلت مشكلة')}</div>`; return; }
+      const R = res.result||{}; const a=(R.added||[]).length, s=(R.skipped||[]).length, er=(R.errors||[]).length;
+      BULK.rows=[]; document.getElementById('bulkText').value='';
+      await refreshData();
+      const nb = document.getElementById('bulkPreview');
+      if(nb) nb.innerHTML = `<div class="card" style="margin-top:10px;"><b>تم تسجيل ${a} طالب</b>${s?`<div class="muted">${s} اتخطوا (مسجلين قبل كده)</div>`:''}${er?`<div class="errorBox">${er} ما اتسجلوش: ${(R.errors||[]).map(x=>bkEsc('سطر '+x.row+' - '+x.message)).join('، ')}</div>`:''}</div>`;
+    }
+  });
+}
+
 // ============== تبديل التابات ==============
 document.getElementById('mainTabs').addEventListener('click', (e)=>{
   const btn = e.target.closest('button[data-tab]');
@@ -345,6 +476,16 @@ function renderStudents(){
         <button class="btn" type="submit">تسجيل الطالب</button>
       </form>
     </div>
+    <div class="card" id="bulkCard">
+      <h3>إضافة طلاب بالجملة</h3>
+      <p class="muted">الصق قايمة الطلاب (سطر لكل طالب): الاسم، رقم ولي الأمر، المرحلة، والمادة لو حابب. ينفع تنسخها من إكسل أو واتساب.</p>
+      <textarea id="bulkText" rows="6" placeholder="أحمد محمود - 01012345678 - الصف الأول الإعدادي&#10;مريم خالد، 01112345678، الصف الثاني الإعدادي، العلوم" style="width:100%;"></textarea>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+        <select id="bulkDefStage" style="flex:1;min-width:150px;"><option value="">مرحلة افتراضية (اختياري)</option>${stageOptions}</select>
+        <button class="btn gold" type="button" id="bulkParseBtn">راجع القايمة</button>
+      </div>
+      <div id="bulkPreview"></div>
+    </div>
     <div class="card">
       <h3>قائمة الطلاب</h3>
       <div style="overflow-x:auto;">
@@ -380,6 +521,8 @@ function renderStudents(){
     e.target.reset();
     refreshData();
   });
+
+  initBulkAdd();
 
   const subjSelect = document.getElementById('en_subject');
   subjSelect.addEventListener('change', ()=>{
