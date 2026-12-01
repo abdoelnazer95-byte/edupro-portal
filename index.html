@@ -75,6 +75,33 @@
   .subtab{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
   .subtab button{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--fg);font-size:12px;cursor:pointer;}
   .subtab button.active{background:var(--gold);color:var(--gold-ink);border-color:var(--gold);}
+
+  /* ===== Per-center brand: عمر افندي (CTR_002). Applies only when the center matches; other centers keep the default theme. ===== */
+  :root.brand-omar{
+    --bg:#F5F1E8; --surface:#FFFFFF; --surface-2:#FAF7F0; --border:#DDD5C3;
+    --fg:#1B2433; --muted:#5F6B7A;
+    --accent:#1B365D; --accent-strong:#122848; --accent-ink:#FFFFFF; --accent-soft:#E3EAF4;
+    --gold:#C0392B; --gold-ink:#FFFFFF; --gold-soft:#F9E3DF;
+    --shadow: 0 8px 24px -12px rgba(27,54,93,.28);
+  }
+  @media (prefers-color-scheme: dark){
+    :root.brand-omar:not([data-theme="light"]){
+      --bg:#0F1A2B; --surface:#16243A; --surface-2:#1B2C45; --border:#2A3E5E;
+      --fg:#EAF0F8; --muted:#9DB0C8;
+      --accent:#7FA6E0; --accent-strong:#A8C4EE; --accent-ink:#0B1626; --accent-soft:#1F3453;
+      --gold:#E5645A; --gold-ink:#1A0705; --gold-soft:#3B1F1F;
+    }
+  }
+  :root.brand-omar[data-theme="dark"]{
+    --bg:#0F1A2B; --surface:#16243A; --surface-2:#1B2C45; --border:#2A3E5E;
+    --fg:#EAF0F8; --muted:#9DB0C8;
+    --accent:#7FA6E0; --accent-strong:#A8C4EE; --accent-ink:#0B1626; --accent-soft:#1F3453;
+    --gold:#E5645A; --gold-ink:#1A0705; --gold-soft:#3B1F1F;
+  }
+  .brand-omar header.top{background:#1B365D;color:#fff;padding:8px 16px;border-bottom:4px solid #C0392B;}
+  .brand-omar .brand-logo{display:block;height:70px;width:auto;}
+  .brand-omar header.top h1{font-size:0;line-height:0;}
+  @media(max-width:560px){ .card{overflow-x:auto;-webkit-overflow-scrolling:touch;} .card table{min-width:540px;} }
 </style>
 </head>
 <body>
@@ -117,6 +144,23 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbybxLL9nYEg2YiY7s8KopTQl-cKuGthdCXX1qKVBkAYE4C21nwHbfwp3cefJFjifZDBPQ/exec';
 
 let STATE = { code:'', data:null };
+const BRANDS = {
+  'CTR_002': { cls:'brand-omar', logo: "<svg class=\"brand-logo\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"60 0 280 166\" height=\"52\" role=\"img\" aria-label=\"\u0639\u0645\u0631 \u0627\u0641\u0646\u062f\u064a\">\n\n<g transform=\"translate(196 30) rotate(-5 0 40)\">\n  <path d=\"M-38 62 L-29 10 Q0 1 29 10 L38 62 Q0 71 -38 62Z\" fill=\"#C0392B\"/>\n  <path d=\"M-38 62 L-36 50 Q0 59 36 50 L38 62 Q0 71 -38 62Z\" fill=\"#8E2218\"/>\n  <ellipse cx=\"0\" cy=\"10\" rx=\"29\" ry=\"5.5\" fill=\"#A32A1E\"/>\n  <path d=\"M-33 40 Q0 48 33 40\" fill=\"none\" stroke=\"#E7B94F\" stroke-width=\"2\" opacity=\".9\"/>\n  <path d=\"M0 10 Q30 8 42 30 Q46 42 44 56\" fill=\"none\" stroke=\"#1A1A1A\" stroke-width=\"2.2\" stroke-linecap=\"round\"/>\n  <path d=\"M44 54 L39 76 M44 54 L42 78 M44 54 L44 79 M44 54 L46 78 M44 54 L49 76\" stroke=\"#1A1A1A\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>\n  <circle cx=\"44\" cy=\"54\" r=\"3.4\" fill=\"#1A1A1A\"/>\n</g>\n<text x=\"200\" y=\"140\" text-anchor=\"middle\" font-family=\"'Aref Ruqaa','Noto Kufi Arabic','Noto Naskh Arabic',serif\" font-weight=\"800\" font-size=\"66\" fill=\"#FFFFFF\">\u0639\u0645\u0631 \u0627\u0641\u0646\u062f\u064a</text>\n<rect x=\"132\" y=\"154\" width=\"136\" height=\"3\" rx=\"1.5\" fill=\"#C0392B\"/>\n\n</svg>", chart:'#1B365D' }
+};
+function applyBrand(){
+  const code = (STATE.code||'').toUpperCase();
+  const b = BRANDS[code];
+  const root = document.documentElement;
+  Object.values(BRANDS).forEach(x=>root.classList.remove(x.cls));
+  const h1 = document.getElementById('centerName');
+  if(b){
+    root.classList.add(b.cls);
+    h1.innerHTML = b.logo;
+    h1.setAttribute('aria-label', STATE.data.center.name);
+    window.BRAND_CHART = b.chart;
+  } else { window.BRAND_CHART = null; }
+}
+
 
 function apiGet(params){
   const qs = new URLSearchParams(params).toString();
@@ -156,6 +200,7 @@ async function boot(){
     document.getElementById('loginScreen').classList.add('hidden');
     document.getElementById('appScreen').classList.remove('hidden');
     document.getElementById('centerName').textContent = STATE.data.center.name;
+    applyBrand();
     document.getElementById('centerPlanBadge').textContent = STATE.data.center.plan + ' • ' + STATE.data.center.status;
     renderAll();
   }catch(err){
@@ -228,7 +273,7 @@ function renderOverview(){
     type:'bar',
     data:{
       labels: Object.keys(stageCounts),
-      datasets:[{ label:'عدد الطلاب', data: Object.values(stageCounts), backgroundColor:'#6B1E2A', borderRadius:4 }]
+      datasets:[{ label:'عدد الطلاب', data: Object.values(stageCounts), backgroundColor:(window.BRAND_CHART?getComputedStyle(document.documentElement).getPropertyValue('--accent').trim():'#6B1E2A'), borderRadius:4 }]
     },
     options:{ plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, ticks:{precision:0} } } }
   });
