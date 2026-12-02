@@ -849,6 +849,26 @@ async function markPaid(dueId){
 function renderSettings(){
   const d = STATE.data;
   const el = document.getElementById('tab-settings');
+  const stageRow = (s)=>{
+    const name = s['اسم المرحلة'];
+    const cnt = d.students.filter(st=>st['المرحلة']===name).length;
+    return `<li style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <span>${name} <span class="muted">(${cnt} طالب)</span></span>
+      <button class="btn sm" style="background:var(--critical);color:#fff;" type="button" onclick="deleteStage('${name}')">حذف</button>
+    </li>`;
+  };
+  const subjRow = (s)=>{
+    const name = s['اسم المادة'];
+    const fee = s['السعر الشهري المقترح (ج.م)'] || 0;
+    const cnt = d.enrollments.filter(e=>e['المادة']===name && String(e['الحالة']||'نشط')==='نشط').length;
+    return `<li style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <span>${name} — ${fee} ج.م <span class="muted">(${cnt} مشترك)</span></span>
+      <span style="display:flex;gap:6px;">
+        <button class="btn sm gold" type="button" onclick="editSubjectFee('${name}',${fee})">تعديل السعر</button>
+        <button class="btn sm" style="background:var(--critical);color:#fff;" type="button" onclick="deleteSubject('${name}')">حذف</button>
+      </span>
+    </li>`;
+  };
   el.innerHTML = `
     <div class="card">
       <h3>المراحل الدراسية</h3>
@@ -856,7 +876,7 @@ function renderSettings(){
         <div><input id="stage_new" placeholder="مثال: الصف الأول الإعدادي"></div>
         <div><button class="btn" id="stage_add" type="button">إضافة مرحلة</button></div>
       </div>
-      <ul>${d.stages.map(s=>`<li>${s['اسم المرحلة']}</li>`).join('') || '<li class="muted">لا يوجد مراحل بعد</li>'}</ul>
+      <ul>${d.stages.map(stageRow).join('') || '<li class="muted">لا يوجد مراحل بعد</li>'}</ul>
     </div>
     <div class="card">
       <h3>المواد الدراسية</h3>
@@ -865,7 +885,7 @@ function renderSettings(){
         <div><input id="subject_price" type="number" placeholder="السعر الشهري المقترح"></div>
         <div><button class="btn" id="subject_add" type="button">إضافة مادة</button></div>
       </div>
-      <ul>${d.subjects.map(s=>`<li>${s['اسم المادة']} ${s['السعر الشهري المقترح (ج.م)']?('— '+s['السعر الشهري المقترح (ج.م)']+' ج.م'):''}</li>`).join('') || '<li class="muted">لا يوجد مواد بعد</li>'}</ul>
+      <ul>${d.subjects.map(subjRow).join('') || '<li class="muted">لا يوجد مواد بعد</li>'}</ul>
     </div>
   `;
   document.getElementById('stage_add').addEventListener('click', async ()=>{
@@ -880,6 +900,45 @@ function renderSettings(){
     await apiPost({ action:'addSubject', code: STATE.code, subjectName: val, defaultPrice: document.getElementById('subject_price').value });
     refreshData();
   });
+}
+
+async function deleteStage(stageName){
+  const d = STATE.data;
+  const cnt = d.students.filter(s=>s['المرحلة']===stageName).length;
+  if(cnt > 0){
+    alert(`مينفعش تمسح المرحلة "${stageName}" — مسجل فيها ${cnt} طالب. انقلهم لمرحلة تانية أو امسحهم الأول من صفحة الطلاب.`);
+    return;
+  }
+  const sure = confirm(`متأكد إنك عايز تمسح المرحلة "${stageName}"؟\nمفيش طلاب مسجلين فيها. الإجراء ده مش قابل للتراجع.`);
+  if(!sure) return;
+  const res = await apiPost({ action:'deleteStage', code: STATE.code, stageName });
+  if(res.status !== 'ok'){ alert(res.message || 'حصل خطأ'); return; }
+  refreshData();
+}
+
+async function deleteSubject(subjectName){
+  const d = STATE.data;
+  const cnt = d.enrollments.filter(e=>e['المادة']===subjectName && String(e['الحالة']||'نشط')==='نشط').length;
+  if(cnt > 0){
+    alert(`مينفعش تمسح مادة "${subjectName}" — مشترك فيها ${cnt} طالب. امسح اشتراكاتهم الأول من صفحة الطلاب.`);
+    return;
+  }
+  const sure = confirm(`متأكد إنك عايز تمسح مادة "${subjectName}"؟\nمفيش اشتراكات نشطة فيها. التقييمات والسجلات القديمة هتفضل موجودة. الإجراء ده مش قابل للتراجع.`);
+  if(!sure) return;
+  const res = await apiPost({ action:'deleteSubject', code: STATE.code, subjectName });
+  if(res.status !== 'ok'){ alert(res.message || 'حصل خطأ'); return; }
+  refreshData();
+}
+
+async function editSubjectFee(subjectName, currentFee){
+  const val = prompt(`السعر الشهري المقترح الجديد لمادة "${subjectName}" (ج.م):`, currentFee);
+  if(val === null) return;
+  const price = Number(val);
+  if(isNaN(price) || price < 0){ alert('السعر غير صحيح'); return; }
+  const res = await apiPost({ action:'updateSubjectFee', code: STATE.code, subjectName, defaultPrice: price });
+  if(res.status !== 'ok'){ alert(res.message || 'حصل خطأ'); return; }
+  alert(`اتعدل السعر. السعر الجديد بيأثر على الاشتراكات الجديدة بس — اشتراكات الطلاب الحالية سعرها ثابت زي ما اتسجلت.`);
+  refreshData();
 }
 
 boot();
