@@ -169,7 +169,31 @@
   </div>
 </div>
 
+<div id="parentScreen" class="hidden">
+  <header class="top">
+    <div class="inner">
+      <h1 class="font-display" id="pvCenter"></h1>
+      <span class="badge">بوابة ولي الأمر</span>
+    </div>
+  </header>
+  <div class="wrap">
+    <div class="card">
+      <h3 id="pvStudent"></h3>
+      <p class="muted" id="pvStage"></p>
+      <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>المادة</th><th>الشهر</th><th>أسبوع 1</th><th>أسبوع 2</th><th>أسبوع 3</th><th>أسبوع 4</th><th>الإجمالي</th></tr></thead>
+        <tbody id="pvRows"></tbody>
+      </table>
+      </div>
+      <p class="muted" style="margin-top:12px;">الصفحة دي بتعرض تقييمات الطالب ده بس. لأي استفسار، تواصل مع المركز.</p>
+    </div>
+  </div>
+</div>
+
 <script>
+// الشهر قد يرجع من Sheets كتاريخ ISO — نعرضه دائمًا كـ yyyy-MM
+function monthStr_(v){ return String(v || '').slice(0, 7); }
 const API_URL = 'https://script.google.com/macros/s/AKfycbybxLL9nYEg2YiY7s8KopTQl-cKuGthdCXX1qKVBkAYE4C21nwHbfwp3cefJFjifZDBPQ/exec';
 
 let STATE = { code:'', data:null };
@@ -213,7 +237,11 @@ function todayStr(){
 }
 
 async function boot(){
-  const code = decodeURIComponent(window.location.hash.slice(1) || '');
+  const hash = decodeURIComponent(window.location.hash.slice(1) || '');
+  if(hash.indexOf('p=') === 0){
+    return parentBoot(hash.slice(2).trim());
+  }
+  const code = hash;
   if(!code){
     showLoginError('مفقود كود المركز من الرابط.');
     return;
@@ -650,7 +678,7 @@ function renderEvaluations(){
       <table>
         <thead><tr><th>الطالب</th><th>المادة</th><th>الشهر</th><th>أسبوع 1</th><th>أسبوع 2</th><th>أسبوع 3</th><th>أسبوع 4</th><th>الإجمالي</th></tr></thead>
         <tbody>${d.evaluations.map(ev=>`<tr>
-          <td>${ev['اسم الطالب']}</td><td>${ev['المادة']}</td><td>${ev['الشهر']}</td>
+          <td>${ev['اسم الطالب']}</td><td>${ev['المادة']}</td><td>${monthStr_(ev['الشهر'])}</td>
           <td>${gradeText(ev['تقييم الأسبوع 1'])}</td><td>${gradeText(ev['تقييم الأسبوع 2'])}</td>
           <td>${gradeText(ev['تقييم الأسبوع 3'])}</td><td>${gradeText(ev['تقييم الأسبوع 4'])}</td>
           <td><b>${gradeText(ev['التقييم الإجمالي للشهر'])}</b></td>
@@ -660,7 +688,7 @@ function renderEvaluations(){
     </div>
     <div class="card">
       <h3>تذكير أولياء الأمور (واتساب)</h3>
-      <p class="muted" style="margin-top:-6px;">بيجمع آخر تقييم للطالب في كل مادة + المستحقات غير المدفوعة، ويفتحلك رسالة واتساب جاهزة لإرسالها لرقم ولي الأمر.</p>
+      <p class="muted" style="margin-top:-6px;">زرار «رابط التقييمات» بيفتح رسالة واتساب فيها رابط خاص بالطالب: ولي الأمر يفتحه يشوف تقييمات ابنه بس، والرابط ثابت يفتح معاه كل مرة. «تذكير عادي» بيجمع آخر تقييم + المستحقات في رسالة نصية.</p>
       <div style="overflow-x:auto;">
       <table>
         <thead><tr><th>الطالب</th><th>هاتف ولي الأمر</th><th>آخر تقييم</th><th>مستحق غير مدفوع</th><th></th></tr></thead>
@@ -676,7 +704,7 @@ function renderEvaluations(){
             <td>${phone || '—'}</td>
             <td>${evalSummary}</td>
             <td>${unpaidAmount ? unpaidAmount.toLocaleString()+' ج.م' : '—'}</td>
-            <td>${phone ? `<button class="btn sm gold" onclick="sendReminder('${sid}')">إرسال واتساب</button>` : '<span class="muted" style="font-size:11px;">لا يوجد رقم</span>'}</td>
+            <td>${phone ? `<button class="btn sm gold" onclick="sendParentLink('${sid}')">رابط التقييمات</button> <button class="btn sm" onclick="sendReminder('${sid}')">تذكير عادي</button>` : '<span class="muted" style="font-size:11px;">لا يوجد رقم</span>'}</td>
           </tr>`;
         }).join('') || '<tr><td colspan="5" class="muted">لا يوجد طلاب بعد</td></tr>'}</tbody>
       </table>
@@ -855,6 +883,51 @@ function renderSettings(){
 }
 
 boot();
+
+// ============== بوابة ولي الأمر (رابط طالب واحد) ==============
+async function parentBoot(token){
+  try{
+    const res = await apiGet({ token });
+    if(res.status !== 'ok'){
+      showLoginError(res.message || 'الرابط غير صحيح');
+      return;
+    }
+    const r = res.result;
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('parentScreen').classList.remove('hidden');
+    document.getElementById('pvCenter').textContent = r.centerName;
+    document.getElementById('pvStudent').textContent = 'تقييمات الطالب/ة: ' + r.student.name;
+    document.getElementById('pvStage').textContent = r.student.stage ? ('المرحلة: ' + r.student.stage) : '';
+    document.getElementById('pvRows').innerHTML = r.evaluations.map(ev=>`<tr>
+      <td>${ev['المادة']}</td><td>${monthStr_(ev['الشهر'])}</td>
+      <td>${gradeText(ev['تقييم الأسبوع 1'])}</td><td>${gradeText(ev['تقييم الأسبوع 2'])}</td>
+      <td>${gradeText(ev['تقييم الأسبوع 3'])}</td><td>${gradeText(ev['تقييم الأسبوع 4'])}</td>
+      <td><b>${gradeText(ev['التقييم الإجمالي للشهر'])}</b></td>
+    </tr>`).join('') || '<tr><td colspan="7" class="muted">لا يوجد تقييمات بعد</td></tr>';
+  }catch(err){
+    showLoginError('تعذر الاتصال بالسيرفر: ' + err.message);
+  }
+}
+
+// زرار "رابط التقييمات": بيجيب/يعمل توكن ثابت للطالب ويفتح رسالة واتساب فيها الرابط الخاص
+async function sendParentLink(studentId){
+  const d = STATE.data;
+  const s = d.students.find(x=>x['كود الطالب']===studentId);
+  if(!s) return;
+  const phone = toWhatsAppPhone(s['رقم هاتف ولي الأمر']);
+  if(!phone){ alert('مفيش رقم هاتف مسجل لولي الأمر'); return; }
+  const res = await apiPost({ action:'getParentLink', code: STATE.code, studentId });
+  if(res.status !== 'ok'){ alert(res.message || 'حصل خطأ'); return; }
+  const link = location.origin + location.pathname + '#p=' + res.result.token;
+  const msg = `تحية طيبة لولي أمر الطالب/ة ${s['اسم الطالب']} 🌟
+من مركز ${d.center.name}
+
+لمتابعة تقييمات الطالب أسبوع بأسبوع، افتح الرابط ده:
+${link}
+
+شكرًا لحسن تعاونكم 🌹`;
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
 </script>
 </body>
 </html>
