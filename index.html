@@ -154,8 +154,8 @@
     #printReport .rep-head,#printReport .rep th,#printReport .rep .sum div{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   }
   .bars{display:grid;gap:8px;margin-top:6px;}
-  .barRow{display:grid;grid-template-columns:96px 1fr 30px;align-items:center;gap:8px;font-size:13px;}
-  .barLbl{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .barRow{display:grid;grid-template-columns:minmax(96px,132px) 1fr 30px;align-items:center;gap:8px;font-size:13px;}
+  .barLbl{color:var(--muted);line-height:1.25;}
   .barTrack{background:var(--surface-2);border:1px solid var(--border);border-radius:6px;height:14px;overflow:hidden;}
   .barFill{height:100%;border-radius:6px;background:var(--accent);}
   .barVal{font-weight:800;text-align:left;direction:ltr;}
