@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700;800&family=Tajawal:wght@400;500;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   :root{
     --bg:#F6F0E4; --surface:#FFFFFF; --surface-2:#FBF6EC; --border:#E3D7BE;
@@ -154,6 +153,12 @@
     #printReport .rep{border:none;border-radius:0;}
     #printReport .rep-head,#printReport .rep th,#printReport .rep .sum div{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   }
+  .bars{display:grid;gap:8px;margin-top:6px;}
+  .barRow{display:grid;grid-template-columns:96px 1fr 30px;align-items:center;gap:8px;font-size:13px;}
+  .barLbl{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .barTrack{background:var(--surface-2);border:1px solid var(--border);border-radius:6px;height:14px;overflow:hidden;}
+  .barFill{height:100%;border-radius:6px;background:var(--accent);}
+  .barVal{font-weight:800;text-align:left;direction:ltr;}
 </style>
 </head>
 <body>
@@ -273,22 +278,28 @@ async function boot(){
     return;
   }
   STATE.code = code;
+  const cached = cacheLoad();
+  if(cached && cached.center){ STATE.data = cached; showApp(); }   // فتح فوري بآخر بيانات محفوظة
   try{
     const res = await apiGet({ code });
     if(res.status !== 'ok'){
-      showLoginError(res.message || 'حدث خطأ');
+      if(!cached) showLoginError(res.message || 'حدث خطأ');
       return;
     }
     STATE.data = res.result;
-    document.getElementById('loginScreen').classList.add('hidden');
-    document.getElementById('appScreen').classList.remove('hidden');
-    document.getElementById('centerName').textContent = STATE.data.center.name;
-    applyBrand();
-    document.getElementById('centerPlanBadge').textContent = STATE.data.center.plan + ' • ' + STATE.data.center.status;
-    renderAll();
+    showApp();
+    cacheSave();
   }catch(err){
-    showLoginError('تعذر الاتصال بالسيرفر: ' + err.message);
+    if(!cached) showLoginError('تعذر الاتصال بالسيرفر: ' + err.message);
   }
+}
+function showApp(){
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  document.getElementById('centerName').textContent = STATE.data.center.name;
+  applyBrand();
+  document.getElementById('centerPlanBadge').textContent = STATE.data.center.plan + ' • ' + STATE.data.center.status;
+  renderAll();
 }
 function showLoginError(msg){
   const box = document.getElementById('loginError');
@@ -298,19 +309,27 @@ function showLoginError(msg){
 
 async function refreshData(){
   const res = await apiGet({ code: STATE.code });
-  if(res.status === 'ok') STATE.data = res.result;
+  if(res.status === 'ok'){ STATE.data = res.result; cacheSave(); }
   renderAll();
 }
 
-function renderAll(){
-  renderOverview();
-  renderStudents();
-  renderAttendance();
-  renderEvaluations();
-  renderDues();
-  renderComms();
-  renderSettings();
+// كل تاب بيترسم لما يتفتح بس — بدل ما نرسم ٧ تابات في كل تحديث
+const TAB_RENDER = {
+  overview: renderOverview, students: renderStudents, attendance: renderAttendance,
+  evaluations: renderEvaluations, dues: renderDues, comms: renderComms, settings: renderSettings
+};
+let ACTIVE_TAB = 'overview';
+function renderTab(t){
+  const fn = TAB_RENDER[t];
+  if(!fn || !STATE.data) return;
+  fn();
 }
+function renderAll(){ renderTab(ACTIVE_TAB); }
+
+// آخر نسخة من بيانات المركز بتتحفظ على الجهاز، فالصفحة بتفتح فورًا وبعدها تتحدث
+function cacheKey(){ return 'edupro_portal_' + STATE.code; }
+function cacheSave(){ try{ localStorage.setItem(cacheKey(), JSON.stringify(STATE.data)); }catch(e){} }
+function cacheLoad(){ try{ const s = localStorage.getItem(cacheKey()); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
 
 
 // ============== إضافة طلاب بالجملة ==============
@@ -452,6 +471,8 @@ document.getElementById('mainTabs').addEventListener('click', (e)=>{
   ['overview','students','attendance','evaluations','dues','comms','settings'].forEach(t=>{
     document.getElementById('tab-'+t).classList.toggle('hidden', t !== btn.dataset.tab);
   });
+  ACTIVE_TAB = btn.dataset.tab;
+  renderTab(ACTIVE_TAB);
 });
 
 // ============== نظرة عامة ==============
@@ -469,6 +490,8 @@ function renderOverview(){
     stageCounts[st] = (stageCounts[st]||0)+1;
   });
 
+  const maxCount = Math.max(1, ...Object.values(stageCounts));
+  const barColor = window.BRAND_CHART || 'var(--accent)';
   const el = document.getElementById('tab-overview');
   el.innerHTML = `
     <div class="grid-stats">
@@ -479,19 +502,14 @@ function renderOverview(){
     </div>
     <div class="card">
       <h3>توزيع الطلاب حسب المرحلة</h3>
-      <canvas id="stageChart" height="140"></canvas>
+      <div class="bars">${Object.entries(stageCounts).map(([k,v])=>`
+        <div class="barRow">
+          <span class="barLbl">${bkEsc(k)}</span>
+          <div class="barTrack"><div class="barFill" style="width:${Math.round(v/maxCount*100)}%;background:${barColor};"></div></div>
+          <span class="barVal">${v}</span>
+        </div>`).join('')}</div>
     </div>
   `;
-  const ctx = document.getElementById('stageChart');
-  if(branchChart) branchChart.destroy();
-  branchChart = new Chart(ctx, {
-    type:'bar',
-    data:{
-      labels: Object.keys(stageCounts),
-      datasets:[{ label:'عدد الطلاب', data: Object.values(stageCounts), backgroundColor:(window.BRAND_CHART?getComputedStyle(document.documentElement).getPropertyValue('--accent').trim():'#6B1E2A'), borderRadius:4 }]
-    },
-    options:{ plugins:{legend:{display:false}}, scales:{ y:{ beginAtZero:true, ticks:{precision:0} } } }
-  });
 }
 
 // ============== الطلاب ==============
