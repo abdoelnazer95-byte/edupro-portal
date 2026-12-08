@@ -537,12 +537,37 @@ function renderOverview(){
 }
 
 // ============== الطلاب ==============
+// ===== ترتيب المراحل تعليميًا + تجميع القوايم بالمراحل =====
+function stageRank(name){
+  const raw = String(name||'').trim();
+  if(!raw || raw==='بدون مرحلة') return 9999;
+  const ords = [['سادس',6],['سادسة',6],['خامس',5],['خامسة',5],['رابع',4],['رابعة',4],['ثالث',3],['ثالثة',3],['تالتة',3],['تالت',3],['ثاني',2],['ثانية',2],['تانية',2],['تاني',2],['أول',1],['اول',1],['أولى',1],['اولى',1]];
+  let ord = 0;
+  for(let i=0;i<ords.length;i++){ if(raw.indexOf(ords[i][0])>=0){ ord = ords[i][1]; break; } }
+  let level = 90;
+  if(/ابتدائ|ابتدائى/.test(raw)) level = 0;
+  else if(/إعداد|اعداد/.test(raw)) level = 10;
+  else if(/ثانو|بكالوري|باكالوري/.test(raw)) level = 20;
+  if(!ord) ord = 9;
+  return level + (level===0 ? (7-ord) : ord);
+}
+function groupByStage(list, stageOf){
+  const groups = {};
+  (list||[]).forEach(item=>{
+    const st = String(stageOf(item)||'').trim() || 'بدون مرحلة';
+    (groups[st] = groups[st] || []).push(item);
+  });
+  return Object.keys(groups)
+    .sort((a,b)=> (stageRank(a)-stageRank(b)) || a.localeCompare(b,'ar'))
+    .map(st=>({stage:st, items:groups[st]}));
+}
+
 function renderStudents(){
   const d = STATE.data;
   const stageOptions = d.stages.map(s=>`<option value="${s['اسم المرحلة']}">${s['اسم المرحلة']}</option>`).join('');
   const subjectOptions = d.subjects.map(s=>`<option value="${s['اسم المادة']}" data-price="${s['السعر الشهري المقترح (ج.م)']||''}">${s['اسم المادة']}</option>`).join('');
 
-  const rows = d.students.map(s=>{
+  const rowFor = (s)=>{
     const enrollments = d.enrollments.filter(e=>e['كود الطالب']===s['كود الطالب']);
     const subjectsList = enrollments.map(e=>`${e['المادة']} (${e['السعر الشهري (ج.م)']} ج.م)`).join('، ') || '—';
     const stageSubs = subjectsForStage(s['المرحلة']);
@@ -560,7 +585,10 @@ function renderStudents(){
         <button class="btn sm" style="background:var(--critical);color:#fff;" onclick="deleteStudent('${s['كود الطالب']}','${s['اسم الطالب']}')">حذف</button>
       </td>
     </tr>`;
-  }).join('');
+  };
+  const rows = groupByStage(d.students, x=>x['المرحلة']).map(g=>
+    `<tr><td colspan="6" style="background:var(--gold-soft);color:var(--gold-ink);font-weight:700;padding:8px 10px;border-bottom:1px solid var(--border);">${g.stage} <span style="font-weight:400;opacity:.75;">(${g.items.length} طالب)</span></td></tr>` + g.items.map(rowFor).join('')
+  ).join('');
 
   const el = document.getElementById('tab-students');
   el.innerHTML = `
@@ -736,7 +764,7 @@ function renderAttendance(){
       const st = d.students.find(x=>x['كود الطالب']===e['كود الطالب']);
       return st && st['المرحلة'] === stage;
     });
-    document.getElementById('att_list').innerHTML = enrolled.map(e=>`
+    document.getElementById('att_list').innerHTML = groupByStage(enrolled, e=>{const st=d.students.find(x=>x['كود الطالب']===e['كود الطالب']);return st?st['المرحلة']:'';}).map(g=>`<div style="background:var(--gold-soft);color:var(--gold-ink);font-weight:700;padding:6px 10px;border-radius:8px;margin:12px 0 0;border:1px solid var(--border);">${g.stage} <span style="font-weight:400;opacity:.75;">(${g.items.length} طالب)</span></div>` + g.items.map(e=>`
       <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);">
         <span>${e['اسم الطالب']}</span>
         <label style="display:flex;align-items:center;gap:6px;width:auto;margin:0;">
@@ -744,7 +772,7 @@ function renderAttendance(){
           حاضر
         </label>
       </div>
-    `).join('') || '<p class="muted">لا يوجد طلاب مشتركين في هذه المادة</p>';
+    `).join('')).join('') || '<p class="muted">لا يوجد طلاب مشتركين في هذه المادة</p>';
   }
   document.getElementById('att_subject').addEventListener('change', renderList);
   document.getElementById('att_stage').addEventListener('change', renderList);
@@ -957,7 +985,7 @@ function renderDues(){
           <td>${due['اسم الطالب']}</td><td>${due['المادة']}</td><td>${due['الوصف/الشهر']}</td>
           <td>${due['المبلغ (ج.م)']} ج.م</td>
           <td><span class="pill ${due['الحالة']==='مدفوع'?'good':'warn'}">${due['الحالة']}</span></td>
-          <td>${due['الحالة']!=='مدفوع' ? `<button class="btn sm gold" onclick="markPaid('${due['كود المستحق']}')">تسديد</button>` : ''}</td>
+          <td style="white-space:nowrap;">${due['الحالة']!=='مدفوع' ? `<button class="btn sm gold" onclick="markPaid('${due['كود المستحق']}')">تسديد</button> ` : ''}<button class="btn sm" style="background:var(--critical);color:#fff;" onclick="deleteDue('${due['كود المستحق']}')">حذف</button></td>
         </tr>`).join('') || '<tr><td colspan="6" class="muted">لا يوجد مستحقات بعد</td></tr>'}</tbody>
       </table>
       </div>
@@ -1024,6 +1052,21 @@ function sendReminder(studentId){
   const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
   window.open(url, '_blank');
 }
+async function deleteDue(dueId){
+  const due = (STATE.data.dues||[]).find(x=>String(x['كود المستحق'])===String(dueId));
+  const name = due ? due['اسم الطالب'] : '';
+  const desc = due ? due['الوصف/الشهر'] : '';
+  const amount = due ? due['المبلغ (ج.م)'] : '';
+  const isPaid = due && String(due['الحالة']||'').trim()==='مدفوع';
+  const msg = isPaid
+    ? `المستحق ده متسجل مدفوع: ${name} — ${desc} — ${amount} ج.م.\nلو مسحته هيتشال معاه سجل الدفعة، والمبلغ المدفوع هينزل من الإجمالي.\nمفيش رجوع بعد المسح. متأكد؟`
+    : `متأكد إنك عايز تمسح المستحق ده؟\n${name} — ${desc} — ${amount} ج.م.\nمفيش رجوع بعد المسح.`;
+  if(!confirm(msg)) return;
+  const res = await apiPost({ action:'deleteDue', code: STATE.code, dueId });
+  if(res && res.status === 'error'){ alert('حصلت مشكلة: ' + (res.message || 'مقدرناش نمسح المستحق')); return; }
+  refreshData();
+}
+
 async function markPaid(dueId){
   await apiPost({ action:'markDuePaid', code: STATE.code, dueId });
   refreshData();
