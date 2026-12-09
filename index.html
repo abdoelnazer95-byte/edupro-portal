@@ -547,6 +547,7 @@ function bkValidate(rows){
     if(r.skip){ r.state='skip'; r.msg='متجاهل'; return; }
     if(!bkAr(r.name)){ r.state='err'; r.msg='الاسم ناقص'; return; }
     if(!p.valid){ r.state='err'; r.msg='رقم غلط (لازم 11 رقم يبدأ بـ 010/011/012/015)'; return; }
+    if(p.empty && r.srcFile){ r.state='err'; r.msg='رقم ولي الأمر ناقص'; return; }
     if(r.stage && stages.indexOf(bkAr(r.stage))<0){ r.state='err'; r.msg='المرحلة مش موجودة'; return; }
     if(r.subject && subjects.indexOf(bkAr(r.subject))<0){ r.state='err'; r.msg='المادة مش موجودة'; return; }
     if(r.amount && !bkAmount(r.amount)){ r.state='err'; r.msg='المبلغ غير صحيح'; return; }
