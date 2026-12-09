@@ -724,10 +724,29 @@ function renderStudents(){
   });
 }
 async function deleteStudent(studentId, studentName){
-  const sure = confirm(`متأكد إنك عايز تمسح الطالب "${studentName}"؟\nهيتمسح معاه: اشتراكاته، حضوره، تقييماته، ومستحقاته. الإجراء ده مش قابل للتراجع.`);
-  if(!sure) return;
-  await apiPost({ action:'deleteStudent', code: STATE.code, studentId, studentName });
-  refreshData();
+  if(!studentId){ alert('مش عارفين كود الطالب ده — اعمل تحديث للصفحة وجرب تاني.'); return; }
+  const d = STATE.data || {};
+  const subs = (d.enrollments||[]).filter(e=>e['كود الطالب']===studentId);
+  const unpaid = (d.dues||[]).filter(x=>x['كود الطالب']===studentId && x['الحالة']!=='مدفوع');
+  const unpaidTotal = unpaid.reduce((a,x)=>a+Number(x['المبلغ (ج.م)']||0),0);
+  const lines = [`متأكد إنك عايز تمسح الطالب "${studentName}"؟`];
+  if(subs.length) lines.push(`هيتمسح معاه ${subs.length} اشتراك: ${subs.map(e=>e['المادة']).join('، ')}`);
+  if(unpaid.length) lines.push(`عليه ${unpaid.length} مستحق غير مدفوع بإجمالي ${unpaidTotal} ج.م — هيتشالوا كمان.`);
+  lines.push('حضوره وتقييماته هتتشال كمان. الإجراء ده مش قابل للتراجع.');
+  if(!confirm(lines.join('\n'))) return;
+  let res = null;
+  try{
+    res = await apiPost({ action:'deleteStudent', code: STATE.code, studentId, studentName });
+  }catch(err){
+    alert('مقدرناش نوصل للسيرفر. اتأكد من النت وجرب تاني — الطالب ماتمسحش.');
+    return;
+  }
+  if(!res || res.status !== 'ok'){
+    alert('الطالب ماتمسحش: ' + ((res && res.message) ? res.message : 'السيرفر رجع رد مش مفهوم') + '\nجرب تاني، ولو المشكلة فضلت ابعتلنا الرسالة دي.');
+    return;
+  }
+  alert(`تم حذف "${studentName}" وكل بياناته${subs.length ? ' (' + subs.length + ' اشتراك)' : ''}.`);
+  await refreshData();
 }
 
 function subjectsForStage(stage){
